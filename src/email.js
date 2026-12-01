@@ -197,7 +197,7 @@ async function sendWelcome(restaurant, user, verifyUrl) {
     to: user.email,
     kind: 'welcome',
     subject: verifyUrl ? `Confirm your email to put ${restaurant.name} live on Rbooked` : `Welcome to Rbooked, ${restaurant.name}!`,
-    html: layout(null, 'Your 14-day free trial has started', `
+    html: layout(null, 'Your 30-day free trial has started', `
       <p>Hi ${esc(user.name)}, thanks for joining Rbooked.</p>
       ${verifyUrl ? `<p><b>One quick step:</b> confirm this is your email so guests can find and book ${esc(restaurant.name)}.</p>
       <p>${button(verifyUrl, 'Confirm my email')}</p><p style="font-size:13px;color:#7a6f63">The link works for 7 days.</p>` : ''}
@@ -265,7 +265,7 @@ async function sendLeadEmail(lead, signupUrl) {
         <li>Floor plan, table management, late and no-show tracking</li>
         <li>Automatic confirmation and reminder emails for your guests</li>
       </ul>
-      <p><b>Price:</b> free for 14 days, then $49/month. No credit card to sign up, cancel anytime. Restaurants that don't take reservations can be listed as "Walk-ins welcome".</p>
+      <p><b>Price:</b> free for 30 days, then $49/month. No credit card to sign up, cancel anytime. Restaurants that don't take reservations can be listed as "Walk-ins welcome".</p>
       ${signup ? '' : `<p>${button(signupUrl, 'Start my free trial')}</p>`}
       <p>Questions? Just reply to this email.</p>`),
   });

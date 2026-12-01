@@ -145,7 +145,7 @@
     const walkIn = Number(r.walk_in_only) === 1;
     const todo = steps.filter((st) => !st[1]);
     view.innerHTML = `
-      ${S.welcome ? `<div class="card welcome"><h2 class="serif">Welcome to Rbooked${r.name && r.name !== 'My restaurant' ? `, ${esc(r.name)}` : ''}! 🎉</h2><p style="margin:0">${S.me.billing.billingOff ? 'Your account is ready.' : 'Your 14-day free trial has started.'} Start by finding your restaurant below, then add photos and your menu. This is what guests see when they find you.</p></div>` : ''}
+      ${S.welcome ? `<div class="card welcome"><h2 class="serif">Welcome to Rbooked${r.name && r.name !== 'My restaurant' ? `, ${esc(r.name)}` : ''}! 🎉</h2><p style="margin:0">${S.me.billing.billingOff ? 'Your account is ready.' : 'Your 30-day free trial has started.'} Start by finding your restaurant below, then add photos and your menu. This is what guests see when they find you.</p></div>` : ''}
       <div class="card pf-top" id="p-photos">
         <div class="p-hero" id="p-hero" style="${TB.thumbStyle(r)}">
           <div class="p-logo" id="p-logo" style="${r.logo_url ? `background-image:url('${esc(r.logo_url)}')` : `background:${esc(r.accent_color)}`}">${r.logo_url ? '' : esc(TB.initials(r.name))}</div>
@@ -2056,7 +2056,7 @@
       view.innerHTML = `<div class="card" style="max-width:640px"><h2>Your plan</h2>
         <p style="font-size:28px;margin:0" class="serif">Free</p>
         <p>Rbooked is free while we launch. There's nothing to pay and no card needed. Your restaurant stays visible in search and the booking widget stays on.</p>
-        <p class="muted small">Later the plan will be $49/month with a 14-day free trial. We'll email you well before anything changes.</p></div>`;
+        <p class="muted small">Later the plan will be $49/month with a 30-day free trial. We'll email you well before anything changes.</p></div>`;
       return;
     }
     const ok = location.hash.includes('checkout=success');
@@ -2072,7 +2072,7 @@
         <div class="row" style="margin-top:10px"><button class="btn secondary sm" data-sim="active">Simulate paid</button><button class="btn secondary sm" data-sim="expired">Simulate trial ended</button></div></div>` : ''}
     </div>
     <div class="card"><h2>How billing works</h2><ul style="line-height:1.9">
-      <li>Every restaurant gets <b>14 days free</b>. No credit card required to sign up.</li>
+      <li>Every restaurant gets <b>30 days free</b>. No credit card required to sign up.</li>
       <li>Add a card any time during the trial. Your first $49 charge happens when the trial ends.</li>
       <li>If the trial ends without a card, you're hidden from search and the widget pauses. Your data is kept.</li>
       <li>Cancel any time from “Manage billing”.</li></ul></div></div>`;

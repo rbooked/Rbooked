@@ -492,14 +492,14 @@ window.RBOOKED_DEMO = true;
       lat: z ? z[0] : near ? near.lat : null, lng: z ? z[1] : near ? near.lng : null, timezone: window.TBPlaces.timezoneFor(b.zip, b.state), image_url: '',
       max_party_size: 8, booking_window_days: 60, min_notice_minutes: 60, reminder_hours: 24, no_show_grace_minutes: 30, auto_no_show: 1, send_no_show_email: 1,
       cancellation_policy: 'Please cancel at least 2 hours before your reservation.', accent_color: '#c2410c',
-      trial_ends_at: new Date(Date.now() + 14 * 86400000).toISOString(), subscription_status: 'trialing', stripe_subscription_id: null, tags: '', featured: 0, turn_times: '2:90,4:120,6:180,99:210', website_url: '', logo_url: '', hours: '',
+      trial_ends_at: new Date(Date.now() + 30 * 86400000).toISOString(), subscription_status: 'trialing', stripe_subscription_id: null, tags: '', featured: 0, turn_times: '2:90,4:120,6:180,99:210', website_url: '', logo_url: '', hours: '',
     };
     db.restaurants.push(r);
     starterFloor(db, r, false, nextId);
     const u = { id: nextId(), restaurant_id: r.id, name: b.owner_name, email: em, password: b.password };
     db.users.push(u); db.session = u.id;
     db.emails.push({ id: nextId(), restaurant_id: r.id, to_addr: em, kind: 'welcome', status: 'outbox', created_at: nowSql(), subject: `Welcome to Rbooked, ${r.name}!`,
-      html: emailHtml(null, 'Your 14-day free trial has started', `<p>Hi ${esc(u.name)}, thanks for joining Rbooked.</p><p>Your free trial runs until <b>${new Date(r.trial_ends_at).toDateString()}</b>. After that it's just <b>$49/month</b>, cancel anytime.</p>`) });
+      html: emailHtml(null, 'Your 30-day free trial has started', `<p>Hi ${esc(u.name)}, thanks for joining Rbooked.</p><p>Your free trial runs until <b>${new Date(r.trial_ends_at).toDateString()}</b>. After that it's just <b>$49/month</b>, cancel anytime.</p>`) });
     return { ok: true, slug: r.slug };
   });
   on('GET', '/api/admin/referrals', () => { const { r } = me(); return { code: r.slug, link: `https://rbooked.com/for-restaurants?ref=${r.slug}#signup`, free_months: 1, max_months: 12, referred: [{ name: 'Harbor Grill', city: 'Boston', state: 'MA', joined: '2026-11-20', status: 'earned' }, { name: 'Taco Luna', city: 'Austin', state: 'TX', joined: '2026-11-25', status: 'waiting' }] }; });

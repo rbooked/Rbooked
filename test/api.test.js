@@ -36,7 +36,7 @@ async function call(method, url, body, useCookie = true) {
 const tomorrow = addDays(nowInZone('America/New_York').date, 1);
 let manageToken;
 
-test('restaurant signup starts a 14-day trial with starter setup', async () => {
+test('restaurant signup starts a 30-day trial with starter setup', async () => {
   const r = await call('POST', '/api/auth/signup', {
     restaurant_name: 'Test Bistro', owner_name: 'Owner', email: 'owner@test.local', password: 'password123',
     phone: '555-123-4567', address: '1 Main St', city: 'New York', state: 'NY', zip: '10011', cuisine: 'Thai',
@@ -44,7 +44,7 @@ test('restaurant signup starts a 14-day trial with starter setup', async () => {
   assert.strictEqual(r.status, 201, JSON.stringify(r.data));
   const me = await call('GET', '/api/admin/restaurant');
   assert.strictEqual(me.data.billing.status, 'trialing');
-  assert.ok(me.data.billing.trialDaysLeft >= 13);
+  assert.ok(me.data.billing.trialDaysLeft >= 29);
   const floor = await call('GET', '/api/admin/floor');
   assert.strictEqual(floor.data.tables.length, 6);
   // Not live until the owner confirms their email.
@@ -311,7 +311,7 @@ test('referrals: both restaurants get a free month once the new one confirms its
   const friend = one("SELECT * FROM restaurants WHERE name = 'Friend Diner'");
   assert.strictEqual(friend.referred_by, me.id);
   const days = (new Date(friend.trial_ends_at) - Date.now()) / 86400000;
-  assert.ok(days > 43 && days < 45, `new restaurant gets 14 + 30 days (got ${days})`);
+  assert.ok(days > 59 && days < 61, `new restaurant gets 30 + 30 days (got ${days})`);
   let list = (await call('GET', '/api/admin/referrals')).data;
   assert.strictEqual(list.referred[0].status, 'waiting'); assert.strictEqual(list.free_months, 0);
   const mail = one("SELECT html FROM email_log WHERE kind = 'welcome' AND to_addr = 'friend@test.local'");

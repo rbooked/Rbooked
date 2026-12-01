@@ -349,6 +349,19 @@ function migrate(d) {
     const ccols = new Set(d.all('PRAGMA table_info(closures)').map((c) => c.name));
     if (ccols.size && !ccols.has('open_time')) { d.exec("ALTER TABLE closures ADD COLUMN open_time TEXT DEFAULT ''"); d.exec("ALTER TABLE closures ADD COLUMN close_time TEXT DEFAULT ''"); }
   } catch { /* table is new */ }
+  // The free trial went from 14 to 30 days (person's request, 2026-12-01). Restaurants that signed up
+  // under the old trial get the full 30 days from their signup too; nobody's trial ever gets shorter.
+  try {
+    const days = require('./config').plan.trialDays;
+    for (const r of d.all("SELECT id, created_at, trial_ends_at, subscription_status FROM restaurants WHERE subscription_status IN ('trialing', 'expired') AND stripe_subscription_id IS NULL")) {
+      const start = new Date(`${String(r.created_at).replace(' ', 'T')}Z`).getTime();
+      if (!start) continue;
+      const end = start + days * 86400000;
+      if (end > new Date(r.trial_ends_at).getTime() && end > Date.now()) {
+        d.run("UPDATE restaurants SET trial_ends_at = ?, subscription_status = 'trialing', trial_notice_sent = 0 WHERE id = ?", new Date(end).toISOString(), r.id);
+      }
+    }
+  } catch (e) { console.error('trial extension skipped', e && e.message); }
 }
 
 /** Plug in a database engine and make sure the schema exists. */
