@@ -5,7 +5,7 @@ const { getAvailability, findSlot, onlinePaused, shiftsForDate } = require('../a
 const { createReservation, cancelReservation, BookingError } = require('../reservations');
 const { isBookable, isListed, isWalkIn } = require('../billing');
 const { lookupZip, milesBetween } = require('../geo');
-const { nowInZone, toMin, zonedToUtc } = require('../time');
+const { nowInZone, toMin, zonedToUtc, isDate } = require('../time');
 const email = require('../email');
 
 const router = express.Router();
@@ -66,8 +66,11 @@ async function nearby(zip, radius = 25) {
   list.sort((a, b) => (a.miles ?? 999) - (b.miles ?? 999));
   return { origin, list: list.map((x) => ({ ...x, miles: x.miles == null ? null : Math.round(x.miles * 10) / 10 })) };
 }
-const dateFor = (q, r) => (/^\d{4}-\d{2}-\d{2}$/.test(q || '') ? q : nowInZone(r.timezone).date);
-const openTimes = (r, date, party) => getAvailability(r, date, party).slots.filter((s) => s.available).map((s) => s.time);
+const dateFor = (q, r) => (isDate(q) ? q : nowInZone(r.timezone).date); // bad or missing date: use today
+// One restaurant with bad data (odd hours, a broken shift) must never break a list page: skip its times and report it.
+const openTimes = (r, date, party) => {
+  try { return getAvailability(r, date, party).slots.filter((s) => s.available).map((s) => s.time); } catch (e) { console.error(`availability skipped for ${r.slug}:`, e && e.message); return []; }
+};
 function closest(times, wantTime, n = 5) {
   const target = toMin(wantTime);
   return times.slice().sort((a, b) => Math.abs(toMin(a) - target) - Math.abs(toMin(b) - target)).slice(0, n).sort();
@@ -107,7 +110,8 @@ router.get('/search', wrap(async (req, res) => {
   if (cuisine) list = list.filter(({ r }) => r.cuisine === cuisine);
   const results = list.slice(0, 40).map(({ r, miles }) => {
     const date = dateFor(req.query.date, r);
-    const av = getAvailability(r, date, party);
+    let av = { slots: [], closed: false };
+    try { av = getAvailability(r, date, party); } catch (e) { console.error(`availability skipped for ${r.slug}:`, e && e.message); }
     const slots = closest(av.slots.filter((s) => s.available).map((s) => s.time), wantTime);
     return { ...publicRestaurant(r), miles, date, slots, closed: av.closed };
   });
@@ -322,7 +326,7 @@ router.get('/trending', wrap(async (req, res) => {
 
 router.get('/restaurants/:slug/availability', wrap(async (req, res) => {
   const r = getBookableRestaurant(req.params.slug);
-  const date = String(req.query.date || nowInZone(r.timezone).date);
+  const date = dateFor(req.query.date, r);
   const av = getAvailability(r, date, Number(req.query.party) || 2);
   av.slots = av.slots.map(({ time, shiftName, available }) => ({ time, shiftName, available }));
   if (!av.slots.length) av.nextOpen = require('../availability').nextOpenDate(r.id, date);
@@ -459,6 +463,7 @@ router.post('/reservations/:token/modify', wrap(async (req, res) => {
   const { res: rv, r } = byToken(req.params.token);
   if (rv.status !== 'confirmed' || new Date(rv.starts_at_utc) < new Date()) throw new BookingError('This reservation can no longer be changed online.');
   const date = String(req.body.date || rv.date);
+  if (!isDate(date)) throw new BookingError('Please pick a valid date.');
   const time = String(req.body.time || rv.time);
   const party = Number(req.body.party_size || rv.party_size);
   if (party > r.max_party_size) throw new BookingError(`For parties over ${r.max_party_size}, please call ${r.phone}.`);
@@ -474,7 +479,7 @@ router.post('/reservations/:token/modify', wrap(async (req, res) => {
 
 router.get('/reservations/:token/availability', wrap(async (req, res) => {
   const { res: rv, r } = byToken(req.params.token);
-  const av = getAvailability(r, String(req.query.date || rv.date), Number(req.query.party) || rv.party_size, { ignoreReservationId: rv.id });
+  const av = getAvailability(r, isDate(req.query.date) ? req.query.date : rv.date, Number(req.query.party) || rv.party_size, { ignoreReservationId: rv.id });
   av.slots = av.slots.map(({ time, shiftName, available }) => ({ time, shiftName, available }));
   res.json(av);
 }));

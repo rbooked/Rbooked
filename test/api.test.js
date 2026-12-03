@@ -896,3 +896,34 @@ test('diners can join the waitlist online; it shows up for staff and they can le
   await call('POST', `/api/public/waitlist/${j.data.token}/leave`, {}, false);
   assert.strictEqual(one('SELECT status FROM reservations WHERE manage_token = ?', j.data.token).status, 'cancelled');
 });
+
+test('bad dates never crash availability (the Dec 3 "Invalid time value" error)', async () => {
+  const { isDate } = require('../src/time');
+  assert.ok(isDate('2026-12-03')); assert.ok(!isDate('2026-02-30')); assert.ok(!isDate('undefined')); assert.ok(!isDate('2026-12-3')); assert.ok(!isDate(''));
+  for (const d of ['undefined', 'null', 'abc', '2026-13-45', '2026-02-30', '12/03/2026', '2026-12-3', '']) {
+    const a = await call('GET', `/api/public/restaurants/test-bistro/availability?date=${encodeURIComponent(d)}&party=2`, null, false);
+    assert.strictEqual(a.status, 200, `date=${d}: ${JSON.stringify(a.data)}`);
+    assert.ok(isDate(a.data.date), `falls back to a real date for ${d}`);
+  }
+  const ex = await call('GET', '/api/public/explore?date=garbage', null, false);
+  assert.strictEqual(ex.status, 200);
+  const st = await call('GET', '/api/admin/reservations?date=undefined&to=junk');
+  assert.strictEqual(st.status, 200);
+  const bad = await call('POST', '/api/public/restaurants/test-bistro/reservations', { date: '2026-02-30', time: '19:00', party_size: 2, name: 'Bad Date', email: 'b@x.test', phone: '5551112222' }, false);
+  assert.strictEqual(bad.status, 400);
+});
+
+test("one restaurant's odd hours data never breaks availability or list pages", async () => {
+  const r = one("SELECT id FROM restaurants WHERE slug = 'test-bistro'");
+  const ids = [];
+  ids.push(run("INSERT INTO shifts (restaurant_id, name, days, start_time, end_time, slot_interval, turn_minutes, max_covers_per_slot, active) VALUES (?, 'Broken zero', '0,1,2,3,4,5,6', '10:00', '11:00', 0, 90, 0, 1)", r.id).lastInsertRowid);
+  ids.push(run("INSERT INTO shifts (restaurant_id, name, days, start_time, end_time, slot_interval, turn_minutes, max_covers_per_slot, active) VALUES (?, 'Broken times', '0,1,2,3,4,5,6', '', 'late', 15, 90, 0, 1)", r.id).lastInsertRowid);
+  try {
+    const t0 = Date.now();
+    const a = await call('GET', `/api/public/restaurants/test-bistro/availability?date=${tomorrow}&party=2`, null, false);
+    assert.strictEqual(a.status, 200); assert.ok(Date.now() - t0 < 3000, 'no endless loop');
+    assert.ok(a.data.slots.some((s) => s.time === '10:00'), 'the zero-spacing shift still gives sensible times');
+    assert.strictEqual((await call('GET', '/api/public/explore', null, false)).status, 200);
+    assert.strictEqual((await call('GET', '/api/public/restaurants/test-bistro', null, false)).status, 200);
+  } finally { for (const id of ids) run('DELETE FROM shifts WHERE id = ?', id); }
+});

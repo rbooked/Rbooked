@@ -146,7 +146,7 @@
   const list = document.getElementById('results');
   const empty = document.getElementById('empty');
   const pickBox = document.getElementById('pick-result');
-  const bookLink = (r, party, t) => TB.rlink(r.slug, `date=${r.date}&party=${party}${t ? `&time=${t}` : ''}`);
+  const bookLink = (r, party, t) => TB.rlink(r.slug, `${r.date ? `date=${r.date}&` : ""}party=${party}${t ? `&time=${t}` : ""}`); // never send "date=undefined"
   const tagChips = (r, highlight = [], limit = 99) => TBMatch.parseTags(r.tags).slice(0, limit).map((t) => `<span class="tagchip${highlight.includes(t) ? ' hit' : ''}">${esc(TBMatch.label(t))}</span>`).join('');
 
   function readForm() {

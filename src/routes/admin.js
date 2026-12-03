@@ -9,7 +9,7 @@ const email = require('../email');
 const config = require('../config');
 const { lookupZip, ensureGeo } = require('../geo');
 const places = require('../../public/js/places');
-const { nowInZone, zonedToUtc, addDays } = require('../time');
+const { nowInZone, zonedToUtc, addDays, isDate } = require('../time');
 const { wrap } = require('./public');
 
 const router = express.Router();
@@ -119,8 +119,8 @@ router.put('/restaurant', wrap(async (req, res) => {
 // ---------- Reservations ----------
 router.get('/reservations', wrap(async (req, res) => {
   const r = req.restaurant;
-  const from = String(req.query.from || req.query.date || nowInZone(r.timezone).date);
-  const to = String(req.query.to || from);
+  const from = [req.query.from, req.query.date].find(isDate) || nowInZone(r.timezone).date;
+  const to = isDate(req.query.to) && req.query.to >= from ? req.query.to : from;
   const q = String(req.query.q || '').trim().toLowerCase();
   let rows = all(`SELECT res.*, COALESCE(t.label, c.name) AS table_label, g.tags AS guest_tags, g.notes AS guest_notes
                   FROM reservations res LEFT JOIN tables t ON t.id = res.table_id LEFT JOIN table_combos c ON c.id = res.combo_id
@@ -139,7 +139,7 @@ router.get('/reservations', wrap(async (req, res) => {
 
 router.get('/stats', wrap(async (req, res) => {
   const r = req.restaurant;
-  const date = String(req.query.date || nowInZone(r.timezone).date);
+  const date = (isDate(req.query.date) ? req.query.date : nowInZone(r.timezone).date);
   const s = one(`SELECT COUNT(*) AS bookings,
       SUM(CASE WHEN status IN ('confirmed','seated','completed') THEN party_size ELSE 0 END) AS covers,
       SUM(status='confirmed') AS upcoming, SUM(status='seated') AS seated, SUM(status='completed') AS completed,
@@ -150,7 +150,7 @@ router.get('/stats', wrap(async (req, res) => {
 }));
 
 router.get('/availability', wrap(async (req, res) => {
-  const date = String(req.query.date || nowInZone(req.restaurant.timezone).date);
+  const date = (isDate(req.query.date) ? req.query.date : nowInZone(req.restaurant.timezone).date);
   res.json(getAvailability(req.restaurant, date, Number(req.query.party) || 2, { admin: true, ignoreReservationId: Number(req.query.ignore) || 0 }));
 }));
 

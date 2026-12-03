@@ -56,7 +56,7 @@
     const bindWait = (el) => { const b = el.querySelector('.wl-join'); if (b) b.onclick = () => waitForm(b.closest('.wl-slot') || root); };
     if (info.waitlist && getTok() && await showWait(root)) return state; // already in line today
     state.special = info.special || [];
-    if (!state.date || state.date < info.today) state.date = info.today;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(state.date || '') || state.date < info.today) state.date = info.today; // junk like "undefined" in a link falls back to today
     if (r.accent_color) root.style.setProperty('--brand', r.accent_color);
     const maxDate = TB.addDays(info.today, r.booking_window_days);
     state.exposure = !!info.exposure;

@@ -33,9 +33,16 @@ function nowInZone(tz, now = new Date()) {
   return { date, minutes: p.h * 60 + p.mi };
 }
 
-const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const toMin = (t) => { const [h, m] = String(t || '').split(':').map(Number); return h * 60 + m; }; // NaN for junk, never throws
 const toHHMM = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
+/** True for a real calendar date written YYYY-MM-DD (rejects junk like "undefined" or "2026-12-3"). */
+function isDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
 function addDays(dateStr, n) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + n));
@@ -57,4 +64,4 @@ function prettyDate(dateStr) {
   });
 }
 
-module.exports = { zonedToUtc, nowInZone, toMin, toHHMM, addDays, weekday, prettyTime, prettyDate };
+module.exports = { isDate, zonedToUtc, nowInZone, toMin, toHHMM, addDays, weekday, prettyTime, prettyDate };

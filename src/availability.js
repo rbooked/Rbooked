@@ -1,6 +1,6 @@
 'use strict';
 const { one, all } = require('./db');
-const { toMin, toHHMM, weekday, nowInZone, addDays } = require('./time');
+const { toMin, toHHMM, weekday, nowInZone, addDays, isDate } = require('./time');
 const { turnFor } = require('../public/js/matcher');
 
 const ACTIVE = "('confirmed','seated')";
@@ -24,12 +24,12 @@ function shiftsForDate(restaurantId, date) {
   if (sp && sp.open_time && sp.close_time) {
     // Special hours: one service for the day, using the slot spacing and turn time of the usual services.
     const wd = String(weekday(date));
-    const base = all_.find((s) => s.days.split(',').map((x) => x.trim()).includes(wd)) || all_[0];
+    const base = all_.find((s) => String(s.days || '').split(',').map((x) => x.trim()).includes(wd)) || all_[0];
     if (!base) return [];
     return [{ ...base, name: sp.reason || 'Special hours', start_time: sp.open_time, end_time: sp.close_time }];
   }
   const wd = String(weekday(date));
-  return all_.filter((s) => s.days.split(',').map((x) => x.trim()).includes(wd));
+  return all_.filter((s) => String(s.days || '').split(',').map((x) => x.trim()).includes(wd));
 }
 
 function isClosed(restaurantId, date) {
@@ -134,7 +134,7 @@ function allSeating(restaurantId) {
 function getAvailability(restaurant, date, partySize, opts = {}) {
   const party = Number(partySize);
   const result = { date, partySize: party, closed: false, slots: [] };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(party >= 1)) return result;
+  if (!isDate(date) || !(party >= 1)) return result;
   if (!opts.admin && onlinePaused(restaurant)) return { ...result, paused: true };
   if (!opts.admin && party > restaurant.max_party_size) return { ...result, tooLarge: true };
   if (isClosed(restaurant.id, date)) return { ...result, closed: true };
@@ -142,7 +142,7 @@ function getAvailability(restaurant, date, partySize, opts = {}) {
   const now = nowInZone(restaurant.timezone);
   if (!opts.admin) {
     if (date < now.date) return result;
-    if (date > addDays(now.date, restaurant.booking_window_days)) return { ...result, outsideWindow: true };
+    if (date > addDays(now.date, Number(restaurant.booking_window_days) || 60)) return { ...result, outsideWindow: true };
   }
 
   const options = seatingOptions(restaurant.id, party, opts.admin);
@@ -156,7 +156,10 @@ function getAvailability(restaurant, date, partySize, opts = {}) {
     const duration = turnFor(restaurant.turn_times, party, shift.turn_minutes);
     const start = toMin(shift.start_time);
     const end = toMin(shift.end_time);
-    for (let t = start; t <= end; t += shift.slot_interval) {
+    // Guard against odd shift data: a zero/blank slot spacing would loop forever, bad times give no slots.
+    const step = Math.max(5, Number(shift.slot_interval) || 15);
+    if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+    for (let t = start; t <= end; t += step) {
       const time = toHHMM(t);
       let available = true;
       if (!opts.admin && date === now.date && t < now.minutes + restaurant.min_notice_minutes) available = false;
@@ -202,6 +205,7 @@ function anyFreeSeating(restaurantId, party, date, time, duration) {
 
 /** The next date (after `date`, within `days`) that has bookable services, or null. */
 function nextOpenDate(restaurantId, date, days = 30) {
+  if (!isDate(date)) return null;
   for (let i = 1; i <= days; i++) {
     const d = addDays(date, i);
     if (!isClosed(restaurantId, d) && shiftsForDate(restaurantId, d).length) return d;

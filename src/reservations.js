@@ -3,7 +3,7 @@ const { turnFor } = require('../public/js/matcher');
 const crypto = require('crypto');
 const { one, all, run, tx } = require('./db');
 const { findSlot, isSeatingFree, anyFreeSeating } = require('./availability');
-const { zonedToUtc } = require('./time');
+const { zonedToUtc, isDate } = require('./time');
 const email = require('./email');
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -60,7 +60,7 @@ function createReservation(restaurant, data, opts = {}) {
   const date = String(data.date || '');
   const time = String(data.time || '');
   const party = Number(data.party_size || data.partySize);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) throw new BookingError('Invalid date or time.');
+  if (!isDate(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new BookingError('Invalid date or time.');
   if (!(party >= 1 && party <= 50)) throw new BookingError('Invalid party size.');
   const source = opts.source || 'online';
 
